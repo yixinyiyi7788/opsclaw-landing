@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpsClaw - AI 运维助手 | 让运维更简单</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-card: #1a1a24;
+            --accent-primary: #00d4aa;
+            --accent-secondary: #00a8ff;
+            --accent-warning: #ff6b35;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0b0;
+            --text-muted: #606070;
+            --border: #2a2a3a;
+            --glow-primary: rgba(0, 212, 170, 0.3);
+            --glow-secondary: rgba(0, 168, 255, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* 背景网格动画 */
+        .bg-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 212, 170, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 212, 170, 0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .bg-glow {
+            position: fixed;
+            width: 600px;
+            height: 600px;
+            border-radius: 50%;
+            filter: blur(150px);
+            opacity: 0.15;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .bg-glow-1 {
+            top: -200px;
+            right: -200px;
+            background: var(--accent-primary);
+        }
+
+        .bg-glow-2 {
+            bottom: -200px;
+            left: -200px;
+            background: var(--accent-secondary);
+        }
+
+        /* 导航栏 */
+        nav {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            padding: 1rem 2rem;
+            background: rgba(10, 10, 15, 0.8);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: var(--text-primary);
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .nav-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: color 0.3s;
+        }
+
+        .nav-links a:hover {
+            color: var(--accent-primary);
+        }
+
+        /* 主内容区 */
+        main {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Hero 区域 */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 8rem 2rem 4rem;
+            position: relative;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: rgba(0, 212, 170, 0.1);
+            border: 1px solid rgba(0, 212, 170, 0.3);
+            border-radius: 50px;
+            font-size: 0.85rem;
+            color: var(--accent-primary);
+            margin-bottom: 2rem;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(0, 212, 170, 0.4); }
+            50% { box-shadow: 0 0 0 10px rgba(0, 212, 170, 0); }
+        }
+
+        .hero h1 {
+            font-size: clamp(2.5rem, 6vw, 4.5rem);
+            font-weight: 900;
+            line-height: 1.1;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(135deg, var(--text-primary) 0%, var(--accent-primary) 50%, var(--accent-secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-subtitle {
+            font-size: 1.25rem;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin-bottom: 3rem;
+        }
+
+        .hero-cta {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s;
+            cursor: pointer;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            color: var(--bg-primary);
+            box-shadow: 0 4px 20px var(--glow-primary);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px var(--glow-primary);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+        }
+
+        /* 演示终端 */
+        .demo-terminal {
+            margin-top: 4rem;
+            width: 100%;
+            max-width: 900px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .terminal-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 1rem 1.5rem;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .terminal-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .terminal-dot.red { background: #ff5f56; }
+        .terminal-dot.yellow { background: #ffbd2e; }
+        .terminal-dot.green { background: #27c93f; }
+
+        .terminal-body {
+            padding: 1.5rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            line-height: 1.8;
+        }
+
+        .terminal-line {
+            margin-bottom: 0.5rem;
+            opacity: 0;
+            animation: fadeIn 0.5s forwards;
+        }
+
+        .terminal-line:nth-child(1) { animation-delay: 0.5s; }
+        .terminal-line:nth-child(2) { animation-delay: 1s; }
+        .terminal-line:nth-child(3) { animation-delay: 1.5s; }
+        .terminal-line:nth-child(4) { animation-delay: 2s; }
+        .terminal-line:nth-child(5) { animation-delay: 2.5s; }
+        .terminal-line:nth-child(6) { animation-delay: 3s; }
+        .terminal-line:nth-child(7) { animation-delay: 3.5s; }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        .prompt { color: var(--accent-primary); }
+        .command { color: var(--text-primary); }
+        .output { color: var(--text-secondary); }
+        .highlight { color: var(--accent-warning); }
+        .success { color: var(--accent-primary); }
+
+        /* 功能特性 */
+        .features {
+            padding: 6rem 2rem;
+            background: var(--bg-secondary);
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+
+        .section-header h2 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+        }
+
+        .section-header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .feature-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+            transform: scaleX(0);
+            transition: transform 0.3s;
+        }
+
+        .feature-card:hover {
+            border-color: var(--accent-primary);
+            transform: translateY(-4px);
+        }
+
+        .feature-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .feature-icon {
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, rgba(0, 212, 170, 0.1), rgba(0, 168, 255, 0.1));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .feature-card h3 {
+            font-size: 1.25rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .feature-card p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            line-height: 1.7;
+        }
+
+        /* 使用场景 */
+        .scenarios {
+            padding: 6rem 2rem;
+        }
+
+        .scenarios-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .scenario-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            padding: 1.5rem;
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .scenario-icon {
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .scenario-text h4 {
+            font-size: 1rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .scenario-text p {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        /* 预约表单 */
+        .signup {
+            padding: 6rem 2rem;
+            background: linear-gradient(180deg, var(--bg-secondary) 0%, var(--bg-primary) 100%);
+            position: relative;
+        }
+
+        .signup-container {
+            max-width: 600px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .signup h2 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+        }
+
+        .signup > .signup-container > p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            margin-bottom: 2rem;
+        }
+
+        .signup-form {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2.5rem;
+            text-align: left;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.875rem 1rem;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+        }
+
+        .form-group textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .checkbox-group input {
+            width: auto;
+            margin-top: 0.25rem;
+        }
+
+        .checkbox-group label {
+            margin-bottom: 0;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border: none;
+            border-radius: 8px;
+            color: var(--bg-primary);
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px var(--glow-primary);
+        }
+
+        .form-note {
+            text-align: center;
+            margin-top: 1rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        /* 页脚 */
+        footer {
+            padding: 3rem 2rem;
+            text-align: center;
+            border-top: 1px solid var(--border);
+        }
+
+        footer p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .footer-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.9rem;
+        }
+
+        .footer-links a:hover {
+            color: var(--accent-primary);
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+            }
+
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <nav>
+        <div class="logo">
+            <div class="logo-icon">⚡</div>
+            <span>OpsClaw</span>
+        </div>
+        <div class="nav-links">
+            <a href="#features">功能特性</a>
+            <a href="#scenarios">使用场景</a>
+            <a href="#signup">预约体验</a>
+        </div>
+    </nav>
+
+    <main>
+        <!-- Hero 区域 -->
+        <section class="hero">
+            <div class="hero-badge">
+                <span>🚀</span>
+                <span>内测预约开放中</span>
+            </div>
+            <h1>你的 AI 运维同事<br>7×24 小时在线</h1>
+            <p class="hero-subtitle">
+                OpsClaw 是专为运维团队打造的 AI 助手。它能看懂日志、分析告警、生成脚本，
+                还能帮你值班 —— 让运维工作从救火变成从容应对。
+            </p>
+            <div class="hero-cta">
+                <a href="#signup" class="btn btn-primary">立即预约内测 →</a>
+                <a href="#features" class="btn btn-secondary">了解功能</a>
+            </div>
+
+            <!-- 演示终端 -->
+            <div class="demo-terminal">
+                <div class="terminal-header">
+                    <span class="terminal-dot red"></span>
+                    <span class="terminal-dot yellow"></span>
+                    <span class="terminal-dot green"></span>
+                    <span style="margin-left: 1rem; color: var(--text-muted); font-size: 0.85rem;">opsclaw@server-01:~</span>
+                </div>
+                <div class="terminal-body">
+                    <div class="terminal-line">
+                        <span class="prompt">opsclaw></span> <span class="command">分析这段报错日志</span>
+                    </div>
+                    <div class="terminal-line">
+                        <span class="output">正在分析 /var/log/nginx/error.log ...</span>
+                    </div>
+                    <div class="terminal-line">
+                        <span class="output">✓ 识别到 3 个错误模式：</span>
+                    </div>
+                    <div class="terminal-line">
+                        <span class="output">  1. <span class="highlight">upstream timeout</span> - 后端服务响应超时</span>
+                    </div>
+                    <div class="terminal-line">
+                        <span class="output">  2. <span class="highlight">connection refused</span> - 数据库连接池耗尽</span>
+                    </div>
+                    <div class="terminal-line">
+                        <span class="output">  3. <span class="highlight">worker process exited</span> - Nginx worker 异常退出</span>
+                    </div>
+                    <div class="terminal-line">
+                        <span class="success">💡 建议：检查数据库连接池配置，当前 max_connections=100，建议调整为 200</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 功能特性 -->
+        <section class="features" id="features">
+            <div class="section-header">
+                <h2>四大核心能力</h2>
+                <p>把运维工程师每天重复的工作，交给 AI 来完成</p>
+            </div>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">📊</div>
+                    <h3>智能日志分析</h3>
+                    <p>上传任意日志文件，AI 自动识别错误模式、定位根因、给出修复建议。支持 Nginx、Java、Python、Docker 等常见日志格式。</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🔔</div>
+                    <h3>告警智能解读</h3>
+                    <p>接入 Prometheus、Grafana、云监控等数据源。AI 告诉你这条告警意味着什么、有多严重、应该怎么处理。</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🛠️</div>
+                    <h3>脚本自动生成</h3>
+                    <p>用自然语言描述需求，AI 生成 Shell、Python、Ansible 脚本。支持脚本安全审查，自动标记危险操作。</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">📋</div>
+                    <h3>值班助手</h3>
+                    <p>自动生成值班日报、告警汇总、趋势分析。让交接班从半小时缩短到 5 分钟。</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">⚡</div>
+                    <h3>故障自愈（内测）</h3>
+                    <p>AI 分析后推荐执行操作，经你审批后自动执行。支持回滚，完整审计日志。</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🔐</div>
+                    <h3>安全基线检查</h3>
+                    <p>一键扫描服务器安全基线，输出 CIS Benchmark 合规报告。支持 Linux、Docker、Kubernetes。</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 使用场景 -->
+        <section class="scenarios" id="scenarios">
+            <div class="section-header">
+                <h2>谁在使用 OpsClaw？</h2>
+                <p>从创业公司到大型企业，OpsClaw 正在帮助运维团队提效</p>
+            </div>
+            <div class="scenarios-grid">
+                <div class="scenario-item">
+                    <span class="scenario-icon">🏢</span>
+                    <div class="scenario-text">
+                        <h4>SRE / DevOps 工程师</h4>
+                        <p>告警疲劳、Oncall 压力大，需要 AI 帮忙过滤噪音、快速定位问题</p>
+                    </div>
+                </div>
+                <div class="scenario-item">
+                    <span class="scenario-icon">🏛️</span>
+                    <div class="scenario-text">
+                        <h4>传统企业 IT 运维</h4>
+                        <p>工具老旧、脚本杂、故障依赖个人经验，需要标准化运维流程</p>
+                    </div>
+                </div>
+                <div class="scenario-item">
+                    <span class="scenario-icon">🚀</span>
+                    <div class="scenario-text">
+                        <h4>创业公司技术负责人</h4>
+                        <p>一个人扛所有运维，精力分散，需要 AI 分担日常运维工作</p>
+                    </div>
+                </div>
+                <div class="scenario-item">
+                    <span class="scenario-icon">🔒</span>
+                    <div class="scenario-text">
+                        <h4>金融 / 医疗 / 政务</h4>
+                        <p>安全审计、权限管控、等保合规，需要自动化合规检查工具</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 预约表单 -->
+        <section class="signup" id="signup">
+            <div class="signup-container">
+                <h2>预约内测体验</h2>
+                <p>首批内测名额有限，填写下方表单，我们将在 3 个工作日内联系你</p>
+                
+                <form class="signup-form" action="https://formspree.io/f/YOUR_FORM_ID" method="POST">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="name">姓名 *</label>
+                            <input type="text" id="name" name="name" required placeholder="请输入你的姓名">
+                        </div>
+                        <div class="form-group">
+                            <label for="company">公司/组织 *</label>
+                            <input type="text" id="company" name="company" required placeholder="请输入公司名称">
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="email">工作邮箱 *</label>
+                            <input type="email" id="email" name="email" required placeholder="name@company.com">
+                        </div>
+                        <div class="form-group">
+                            <label for="phone">联系电话</label>
+                            <input type="tel" id="phone" name="phone" placeholder="选填，方便我们联系">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="role">你的角色 *</label>
+                        <select id="role" name="role" required>
+                            <option value="">请选择</option>
+                            <option value="sre">SRE / DevOps 工程师</option>
+                            <option value="ops">IT 运维工程师</option>
+                            <option value="cto">CTO / 技术负责人</option>
+                            <option value="manager">运维经理 / 总监</option>
+                            <option value="msp">MSP / 托管服务商</option>
+                            <option value="other">其他</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>你最期待的功能（可多选）</label>
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="feat-log" name="features" value="log-analysis">
+                            <label for="feat-log">智能日志分析</label>
+                        </div>
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="feat-alert" name="features" value="alert-analysis">
+                            <label for="feat-alert">告警智能解读</label>
+                        </div>
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="feat-script" name="features" value="script-gen">
+                            <label for="feat-script">脚本自动生成</label>
+                        </div>
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="feat-oncall" name="features" value="oncall">
+                            <label for="feat-oncall">值班助手 / 日报生成</label>
+                        </div>
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="feat-security" name="features" value="security">
+                            <label for="feat-security">安全基线检查</label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="pain">目前最大的运维痛点是什么？</label>
+                        <textarea id="pain" name="pain" placeholder="例如：告警太多看不过来、日志分析太耗时、值班交接太麻烦..."></textarea>
+                    </div>
+
+                    <button type="submit" class="submit-btn">提交预约申请</button>
+                    <p class="form-note">🔒 我们尊重你的隐私，信息仅用于内测联系</p>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="footer-links">
+            <a href="#">产品文档</a>
+            <a href="#">联系我们</a>
+            <a href="#">隐私政策</a>
+        </div>
+        <p>© 2025 OpsClaw. 让运维更简单。</p>
+    </footer>
+
+    <script>
+        // 平滑滚动
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+
+        // 表单提交提示
+        document.querySelector('.signup-form').addEventListener('submit', function(e) {
+            // 注意：这里需要替换 YOUR_FORM_ID 为实际的表单服务 ID
+            // 推荐使用：Formspree (免费)、Tally (免费)、或自建后端
+            alert('感谢您的预约！我们将在 3 个工作日内联系您。');
+        });
+    </script>
+</body>
+</html>
